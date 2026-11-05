@@ -1,6 +1,6 @@
-# Repository Guidelines
+# リポジトリのガイドライン
 
-## Plan
+## 計画
 
 - 修正を始める前に計画をマークダウンファイルで .plans フォルダ配下に日本語で生成してください。
 - 計画のファイル名は連番とし、1つ目を 001 始まりとして修正にあった適切なファイル名としてください。
@@ -8,29 +8,37 @@
 - 具体的なファイル編集をする前に、修正案を提示すること。
 - API に関しては https://github.com/inkdropapp/api-docs/ サイトを確認すること。特に、inkdrop v5 から v6 への plugin アップデートに関しては https://github.com/inkdropapp/api-docs/blob/main/src/app/appendix/plugin-migration-from-v5-to-v6/page.mdx を参照すること。
 
-## Project Structure & Module Organization
-`lib/` contains the plugin runtime code. `lib/plugin.js` is the entry point registered by `package.json`, `lib/narrow-note-dialog.js` implements the modal search UI, and `lib/dropdown.js` defines the custom dropdown item renderer. Styles live in `styles/narrow-note.less`. Screenshots and documentation assets are stored in `images/`. There is currently no dedicated `test/` or `tests/` directory.
+## プロジェクト構成
 
-## Build, Test, and Development Commands
-This package does not define npm scripts. Use the repository as a standard Inkdrop plugin:
+`lib/` にはプラグインの実行コードを配置します。`lib/plugin.js` は `package.json` に登録されたエントリーポイント、`lib/narrow-note-dialog.js` はモーダル検索 UI、`lib/dropdown.js` は検索候補のカスタム描画を実装しています。スタイルは `styles/narrow-note.less`、スクリーンショットやドキュメント用の画像は `images/`、自動テストとその初期設定は `test/` に配置します。
+
+## ビルド・テスト・開発用コマンド
+
+依存関係のインストール、自動チェック、手動確認用のプラグインのインストールには、次のコマンドを使用します。
 
 ```sh
 npm install
+npm test
+npm run typecheck
 ipm install
 ```
 
-`npm install` installs local dependencies. `ipm install` installs the plugin into Inkdrop for manual verification. After changes, reload Inkdrop and exercise `narrow-note:open` and `narrow-note:openOnlyInBook`. Rebuild the note cache from the `cmd.rebuild` maintenance command when testing title changes.
+`npm install` はローカルの依存関係をインストールします。`npm test` は `--runInBand` を指定して Jest を逐次実行します。`npm run typecheck` は TypeScript の `checkJs` と `noEmit` を使用して `lib/**/*.js` を型チェックします。`ipm install` は手動確認用にプラグインを Inkdrop へインストールします。変更後は Inkdrop を再読み込みし、`narrow-note:open` と `narrow-note:openOnlyInBook` の動作を確認してください。タイトル変更を確認する際は、保守用コマンド `cmd.rebuild` でノートのキャッシュを再構築してください。
 
-## Coding Style & Naming Conventions
-Source files use ES modules with React components and 2-space indentation. Follow the existing Prettier settings in `.prettierrc`: semicolons enabled, double quotes, trailing commas in ES5-compatible positions, and `printWidth: 100`. Keep filenames lowercase with hyphen-separated words such as `narrow-note-dialog.js`. Match the existing code style in this repository when naming commands, config keys, and CSS classes.
+## コーディングスタイルと命名規則
 
-## Testing Guidelines
-There is no automated test framework configured yet. Validate changes manually inside Inkdrop, focusing on modal open/close behavior, keyboard navigation, note filtering, Migemo dictionary loading, and completed-note display. When adding logic with meaningful branching, prefer introducing a small, isolated test setup rather than expanding unverified behavior.
+ソースコードは ES モジュールと React コンポーネントを使用し、インデントは半角空白 2 文字とします。`.prettierrc` の既存の Prettier 設定に従い、セミコロン、ダブルクォート、ES5 互換の位置での末尾カンマを使用し、`printWidth: 100` とします。ファイル名は `narrow-note-dialog.js` のように、小文字の単語をハイフンで区切ってください。コマンド、設定キー、CSS クラスの命名は、このリポジトリの既存コードに合わせてください。
 
-## Commit & Pull Request Guidelines
-Recent history follows short, imperative commit messages, often in a Conventional Commit style such as `fix(content): sort merged notes by updatedAt desc` or `perf(lib): cache lowercased note titles`. Keep commits scoped and descriptive. Pull requests should include the user-visible impact, manual verification steps, linked issues when relevant, and updated screenshots for UI changes under `images/` or in the PR body.
+## テスト方針
 
-## Configuration Notes
-Inkdrop 5.x is the supported host version. If you work on Migemo support, verify the `narrow-note.migemoDictPath` setting against a real dictionary file and confirm failure paths remain non-blocking.
+自動テストには Jest、jsdom、React Testing Library を使用します。設定は `jest.config.cjs`、共通の初期設定は `test/setup.js` にあります。プラグイン登録、検索候補の描画、ダイアログの表示、ノートの絞り込み、完了済みノートの並び順、キャッシュの再利用、Enter キーによる選択をテストしています。意味のある分岐を含むロジックを変更する場合は、`test/` のテストを更新または追加してください。Inkdrop 上でも、モーダルの開閉、キーボード操作、ノートの絞り込み、Migemo 辞書の読み込み、完了済みノートの表示を中心に手動確認してください。
 
-Inkdrop v6 uses CodeMirror 6 in this project. `inkdrop.getActiveEditor()` returns a `CodeMirror#EditorView`, so do not assume an `editor.cm` property or use CodeMirror 5 APIs such as `markText`.
+## コミットとプルリクエストの方針
+
+最近の履歴では、短い命令形のコミットメッセージを使用しており、`fix(content): sort merged notes by updatedAt desc` や `perf(lib): cache lowercased note titles` のような Conventional Commit 形式がよく使われています。コミットは変更範囲を絞り、内容が分かるメッセージにしてください。プルリクエストには、ユーザーに見える影響、手動確認の手順、関連する Issue があればそのリンクを含めてください。UI を変更した場合は、更新したスクリーンショットを `images/` または PR 本文に含めてください。
+
+## 設定上の注意
+
+対応するホストは Inkdrop 6.2.0 以降の 6.x です。`package.json` の `engines.inkdrop: "^6.2.0"` で指定しています。Migemo 対応を変更する場合は、実際の辞書ファイルを使って `narrow-note.migemoDictPath` の設定を確認し、失敗時にも操作を妨げないことを確認してください。
+
+このプロジェクトでは、Inkdrop v6 のエディターに CodeMirror 6 を使用します。`inkdrop.getActiveEditor()` は `CodeMirror#EditorView` を返すため、`editor.cm` プロパティがあると仮定したり、`markText` などの CodeMirror 5 の API を使用したりしないでください。
