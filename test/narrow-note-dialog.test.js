@@ -83,6 +83,57 @@ describe("NarrowNoteDialog", () => {
     });
   });
 
+  it("ダイアログの外へフォーカスが移ったときだけ閉じる", async () => {
+    const { registeredCommands, notes, dispatch } = createInkdropMock();
+    notes.all.mockResolvedValue(queryResult([]));
+    notes.findWithStatus.mockResolvedValue(queryResult([]));
+
+    render(
+      <>
+        <button>ダイアログの外</button>
+        <NarrowNoteDialog />
+      </>
+    );
+    await act(async () => registeredCommands["narrow-note:open"]());
+
+    const input = screen.getByPlaceholderText("Select Note");
+    await waitFor(() => expect(input).toHaveFocus());
+
+    const listbox = screen.getByRole("listbox");
+    listbox.tabIndex = -1;
+    act(() => listbox.focus());
+    expect(listbox).toHaveFocus();
+    expect(input).toBeInTheDocument();
+
+    const outside = screen.getByRole("button", { name: "ダイアログの外" });
+    act(() => outside.focus());
+    expect(input).not.toBeInTheDocument();
+    expect(outside).toHaveFocus();
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it("ウィンドウのフォーカスが外れると閉じ、再度開ける", async () => {
+    const { registeredCommands, notes, dispatch } = createInkdropMock();
+    notes.all.mockResolvedValue(queryResult([]));
+    notes.findInBook.mockResolvedValue(queryResult([]));
+    notes.findWithStatus.mockResolvedValue(queryResult([]));
+
+    render(<NarrowNoteDialog />);
+    await act(async () => registeredCommands["narrow-note:openOnlyInBook"]());
+
+    const input = screen.getByPlaceholderText("Select Note");
+    await waitFor(() => expect(input).toHaveFocus());
+    fireEvent.blur(window);
+    expect(input).not.toBeInTheDocument();
+    expect(dispatch).not.toHaveBeenCalled();
+
+    await act(async () => registeredCommands["narrow-note:openOnlyInBook"]());
+    fireEvent.keyDown(screen.getByPlaceholderText("Select Note"), { key: "Escape" });
+    expect(screen.queryByPlaceholderText("Select Note")).not.toBeInTheDocument();
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    expect(dispatch).toHaveBeenCalledWith(document.body, "editor:focus", {});
+  });
+
   it("2文字以上の検索で全ノートから絞り込む", async () => {
     jest.useFakeTimers();
 
@@ -274,7 +325,23 @@ describe("NarrowNoteDialog", () => {
     expect(notes.findWithStatus).toHaveBeenCalledTimes(1);
   });
 
-  it("Enter で選択中ノートを開く", async () => {
+  it.each([
+    [
+      "Enter",
+      (input) => {
+        fireEvent.keyDown(input, { key: "ArrowDown" });
+        fireEvent.keyDown(input, { key: "Enter" });
+      },
+    ],
+    [
+      "クリック",
+      () => {
+        const option = screen.getByRole("option", { name: /Beta Note/ });
+        expect(fireEvent.mouseDown(option)).toBe(false);
+        fireEvent.click(option);
+      },
+    ],
+  ])("%s で候補のノートを開く", async (_operation, selectNote) => {
     jest.useFakeTimers();
 
     const { registeredCommands, notes, dispatch } = createInkdropMock();
@@ -305,8 +372,7 @@ describe("NarrowNoteDialog", () => {
     });
 
     const input = await screen.findByPlaceholderText("Select Note");
-    fireEvent.keyDown(input, { key: "ArrowDown" });
-    fireEvent.keyDown(input, { key: "Enter", preventDefault: jest.fn() });
+    selectNote(input);
 
     await act(async () => {
       jest.advanceTimersByTime(250);

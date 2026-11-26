@@ -10,7 +10,7 @@
 
 ## プロジェクト構成
 
-`lib/` にはプラグインの実行コードを配置します。`lib/plugin.js` は `package.json` に登録されたエントリーポイント、`lib/narrow-note-dialog.js` はモーダル検索 UI、`lib/dropdown.js` は検索候補のカスタム描画を実装しています。スタイルは `styles/narrow-note.less`、スクリーンショットやドキュメント用の画像は `images/`、自動テストとその初期設定は `test/` に配置します。
+`lib/` にはプラグインの実行コードを配置します。`lib/plugin.js` は `package.json` に登録されたエントリーポイント、`lib/narrow-note-dialog.js` はモーダル検索 UI、`lib/dropdown.js` は検索候補のカスタム描画を実装しています。スタイルは `styles/narrow-note.css`、スクリーンショットやドキュメント用の画像は `images/`、自動テストとその初期設定は `test/` に配置します。
 
 ## ビルド・テスト・開発用コマンド
 
